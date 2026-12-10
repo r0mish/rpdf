@@ -47,6 +47,21 @@ fn on_windows_wgpu_leaves_an_opengl_only_gpu_to_eframes_opengl_renderer() {
 }
 
 #[test]
+fn only_a_window_drawn_in_software_is_held_to_a_frame_rate() {
+    // A Remote Desktop server without a GPU draws with WARP: limited, so one PdfCraft doesn't take
+    // several cores while the pointer moves. A GPU keeps drawing as often as asked.
+    assert!(super::frame_floor(true, None).is_some());
+    assert!(super::frame_floor(false, None).is_none());
+    // PDFCRAFT_MAX_FPS decides either way: 0 lifts the limit, a number sets it, junk is ignored.
+    assert!(super::frame_floor(true, Some("0")).is_none());
+    assert!(super::frame_floor(false, Some("10")).is_some());
+    assert!(super::frame_floor(true, Some("5")) > super::frame_floor(true, Some("30")), "fewer frames, longer between them");
+    assert_eq!(super::frame_floor(true, Some("fast")), super::frame_floor(true, None));
+    assert!(super::frame_floor(true, Some(" 10 ")).is_some_and(|f| !f.is_zero()));
+    assert!(super::frame_floor(true, Some(&u32::MAX.to_string())).is_some_and(|f| !f.is_zero()), "never zero");
+}
+
+#[test]
 fn pick_adapter_takes_a_gpus_opengl_adapter_last_and_an_opengl_only_gpu_over_software() {
     use eframe::wgpu::{Backend, DeviceType};
     // wgpu's OpenGL adapter has its vendor's id, no device id, and a kind guessed from its

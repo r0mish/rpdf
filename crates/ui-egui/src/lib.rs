@@ -823,6 +823,13 @@ pub struct PdfCraftApp {
     /// What draws the window, for the About window's Copy button (`GPU, name (backend, type)`); the host
     /// sets it once the graphics are up, and a headless run leaves it unknown.
     pub renderer: Option<String>,
+    /// The shortest time between two frames, set by the host when the window is drawn without a
+    /// graphics processor (Remote Desktop servers, virtual machines): there every frame is drawn by
+    /// the processor, all of the window each time, so a mouse sweep would otherwise take several
+    /// cores. Input that arrives meanwhile is handled together in the next frame. `None`: no limit.
+    pub frame_floor: Option<std::time::Duration>,
+    /// When the last frame started, for [`Self::frame_floor`].
+    pub(crate) last_frame: Option<std::time::Instant>,
     /// The commit and the UTC build date (`YYYY-MM-DD`) this build records, for the same button; the host sets
     /// them (the engine can't read them without being rebuilt on every commit), and a build that records none
     /// leaves them out.

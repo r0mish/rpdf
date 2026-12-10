@@ -553,6 +553,8 @@ impl PdfCraftApp {
             community_card_closed: false,
             embedded: false,
             renderer: None,
+            frame_floor: None,
+            last_frame: None,
             build_commit: None,
             build_date: None,
             build_version: None,
@@ -805,6 +807,8 @@ impl eframe::App for PdfCraftApp {
     /// Last-resort guard (app-agents.md rule 13, #3914): a panic in a frame is reported and the app, with
     /// every open tab, keeps running; see `frame_guard`.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.hold_to_frame_floor(ctx);
         self.begin_logic();
         #[cfg(not(target_arch = "wasm32"))]
         self.update_logic(ctx);
@@ -840,6 +844,24 @@ impl eframe::App for PdfCraftApp {
 }
 
 impl PdfCraftApp {
+    /// Wait out the rest of [`Self::frame_floor`] since the last frame began, so a software-drawn
+    /// window draws at most that often; the input that arrives meanwhile is queued by the window
+    /// system and handled in the next frame. Only before a frame's first pass: a pass egui runs
+    /// again at once (a discarded pass) belongs to the same frame.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn hold_to_frame_floor(&mut self, ctx: &egui::Context) {
+        if ctx.current_pass_index() > 0 {
+            return;
+        }
+        let now = std::time::Instant::now();
+        if let (Some(floor), Some(last)) = (self.frame_floor, self.last_frame)
+            && let Some(left) = floor.checked_sub(now.duration_since(last))
+        {
+            std::thread::sleep(left);
+        }
+        self.last_frame = Some(std::time::Instant::now());
+    }
+
     fn logic_unguarded(&mut self, ctx: &egui::Context) {
         #[cfg(test)]
         self.injected_panic(crate::frame_guard::FramePart::Logic);

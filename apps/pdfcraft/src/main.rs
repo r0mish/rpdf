@@ -791,9 +791,15 @@ fn app_creator<'a>(
                 software,
             ));
             notify_software_renderer(&mut app, adapter.device_type);
+            app.frame_floor = frame_floor(software, std::env::var("PDFCRAFT_MAX_FPS").ok().as_deref());
         } else {
             app.renderer = Some("OpenGL (glow)".to_owned());
             log::info!("renderer: OpenGL (glow)");
+            // glow can't say safely whether it draws in software; only the variable limits it.
+            app.frame_floor = frame_floor(false, std::env::var("PDFCRAFT_MAX_FPS").ok().as_deref());
+        }
+        if let Some(floor) = app.frame_floor {
+            log::info!("drawing at most {:.0} frames a second", 1.0 / floor.as_secs_f64());
         }
         // A portable marker whose data folder can't be written (#157): say where settings went.
         if let Some(warning) = &pdfcraft_ui_egui::settings::resolution().warning {
@@ -834,6 +840,26 @@ fn notify_software_renderer(app: &mut PdfCraftApp, device_type: eframe::wgpu::De
     if device_type == eframe::wgpu::DeviceType::Cpu {
         app.notify_tr("PdfCraft is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.");
     }
+}
+
+/// How often a window drawn without a graphics processor draws at most. There every frame is
+/// drawn by the processor, the whole window each time (Direct3D's WARP on a Remote Desktop server
+/// or a virtual machine with no GPU): at the rate a mouse sweep asks for, one PdfCraft took more
+/// than two cores, which a server shared by many people can't give. Fifteen frames a second keeps
+/// scrolling and pointing usable over Remote Desktop.
+const SOFTWARE_MAX_FPS: u32 = 15;
+
+/// The shortest time between frames: `PDFCRAFT_MAX_FPS` (`max_fps`) when it is a number, `0`
+/// for no limit; otherwise [`SOFTWARE_MAX_FPS`] when the window is drawn in software
+/// (`software`), and no limit on a GPU.
+fn frame_floor(software: bool, max_fps: Option<&str>) -> Option<std::time::Duration> {
+    let fps = match max_fps.map(str::trim).and_then(|v| v.parse::<u32>().ok()) {
+        Some(0) => return None,
+        Some(fps) => fps.min(1000),
+        None if software => SOFTWARE_MAX_FPS,
+        None => return None,
+    };
+    Some(std::time::Duration::from_secs(1) / fps)
 }
 
 /// How wgpu finds a GPU. Each choice yields to its wgpu environment variable.
