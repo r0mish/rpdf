@@ -170,7 +170,9 @@ fn category_tabs(shell: &mut Shell, ui: &mut Ui<'_>) {
     ui.toggle_group(&mut chosen).small().children(|group| {
         group.item(ToolTab::All, tr("All tools"));
         for (index, category) in TOOL_CATEGORIES.iter().enumerate() {
-            group.item(ToolTab::One(index), tr(category.label));
+            if category_visible(category) {
+                group.item(ToolTab::One(index), tr(category.label));
+            }
         }
     });
     let picked = chosen.unwrap_or(was);
@@ -245,27 +247,43 @@ pub fn tools_pane(shell: &mut Shell, ui: &mut Ui<'_>) {
 /// The categories the pane lists: the chosen one, or all of them.
 fn shown_categories(shell: &Shell) -> Vec<&'static rpdf_engine::catalog::ToolCategory> {
     match shell.tool_tab {
-        Some(index) => TOOL_CATEGORIES.get(index).into_iter().collect(),
-        None => TOOL_CATEGORIES.iter().collect(),
+        Some(index) => TOOL_CATEGORIES.get(index).filter(|c| category_visible(c)).into_iter().collect(),
+        None => TOOL_CATEGORIES.iter().filter(|c| category_visible(c)).collect(),
     }
 }
 
 /// The label of the tab the pane shows, for its heading.
 fn current_tab_label(shell: &Shell) -> &'static str {
-    match shell.tool_tab.and_then(|index| TOOL_CATEGORIES.get(index)) {
+    match shell.tool_tab.and_then(|index| TOOL_CATEGORIES.get(index)).filter(|c| category_visible(c)) {
         Some(category) => category.label,
         None => "All tools",
     }
 }
 
-/// The groups this build leaves out of the tools pane: the AI assistant needs a model and a
-/// provider, which this front end does not have.
-const HIDDEN_GROUPS: [&str; 1] = ["ai"];
+/// The groups this build leaves out of the tools pane.
+///
+/// `ai` needs a model and a provider, which this front end does not have. The rest are features the
+/// owner asked to drop from rPdf: measuring objects, preparing for accessibility, print production,
+/// guided actions, JavaScript and the search index. Their commands stay in the engine's registry, so
+/// the CLI and the automation interface still reach them; only this window stops offering them.
+const HIDDEN_GROUPS: [&str; 7] =
+    ["ai", "measure", "accessibility", "print_production", "actions", "javascript", "search_index"];
+
+/// Whether a group of the catalogue is one this build leaves out.
+fn group_hidden(id: &str) -> bool {
+    HIDDEN_GROUPS.contains(&id)
+}
+
+/// Whether a category still has a group this build shows: a tab with nothing behind it would only
+/// lead to an empty pane.
+fn category_visible(category: &catalog::ToolCategory) -> bool {
+    category.groups.iter().any(|id| !group_hidden(id))
+}
 
 /// One group of tools: a row with its icon, and its commands once it is open.
 fn tool_group(shell: &mut Shell, ui: &mut Ui<'_>, id: &'static str) {
     let Some(group) = catalog::group(id) else { return };
-    if HIDDEN_GROUPS.contains(&group.id) || !matches_filter(shell, group.label) {
+    if group_hidden(group.id) || !matches_filter(shell, group.label) {
         return;
     }
     let open = shell.tool_group == Some(group.id);
