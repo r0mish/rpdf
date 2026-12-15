@@ -1,97 +1,180 @@
 name: CI
 
-# Quality gates for every push to main and every pull request (`cargo xtask ci`), through the
-# suite's shared gate workflow in craft-common-actions. Nightly fuzzing is in fuzz.yml.
+# rPdf's own quality gates, with no dependency on another repository's workflows: `cargo xtask ci`
+# on Linux, the Windows build and tests that only Windows can run, and the installer contracts.
+# Every action is first-party (`actions/*`); the rest is rustup and apt through the runner's shell.
 on:
   push:
     branches: [main]
   pull_request:
-    # `labeled` so that adding `full-ci` to an open PR starts a run with Windows in it.
-    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
-# The token is only used to check out the code: no job writes to the repository.
 permissions:
   contents: read
 
-# A newer push to a PR branch cancels its older run; every push to main runs to the end. Adding
-# any label but `full-ci` gets a group of its own, so it neither runs the gate nor cancels a run.
+# A newer push to a PR branch cancels its older run; every push to main runs to the end.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') && github.ref || github.run_id }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  # The shared gate doesn't check where git dependencies come from; release.yml runs the same job.
-  git-sources:
-    if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
-    # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository.
-    uses: storytold/craft-common-actions/.github/workflows/git-sources.yml@main
+  # `cargo xtask ci`: fmt, clippy, the CLI without default features, the tests, the i18n report,
+  # layers, wasm, licence and asset checks, cargo-deny and parity, each step reported on its own.
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-  gate:
-    if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
-    # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository.
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
-    with:
-      # Linux only; Windows has its own job below, because it saves its cache differently.
-      # No macOS on PRs or main: the org's 5 macOS slots are kept for release builds, and
-      # release.yml builds macOS (nightly-macos.yml tests it each night).
-      os: '["ubuntu-24.04"]'
-      # Same craft-fonts commit as release.yml and freebsd.yml.
-      craft-fonts-ref: b076417b5880bd4154bd22f00695b1d28c6bea83
-      # egui/winit/rfd, and the independent oracles (crates/oracle).
-      packages: >-
-        libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev
-        libgtk-3-dev qpdf poppler-utils xvfb libxkbcommon-x11-0
-      # cargo-deny for the deny step of `cargo xtask ci`, which requires it under CI.
-      tools: cargo-nextest@0.9.150,cargo-deny@0.20.2
-      # A missing oracle fails the job instead of printing a skip notice that reads as a pass.
-      linux-env: RPDF_ORACLES_REQUIRED=1
-      # This changes no test watchdog or selection; craft-common-actions#60.
-      timeout-minutes: 90
-      # Preserve the packaging regression check removed from git-sources in #7042.
-      command: |
-        pwsh -NoProfile -File packaging/windows/test-font-notices.ps1
-        cargo xtask ci
+      - name: Cache the build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: linux-${{ hashFiles('Cargo.lock') }}
+          restore-keys: linux-
 
-  # Windows on main, manual runs and pull requests labelled `full-ci`. It is a call of its own, not
-  # a leg of `gate`, because `warm-command` applies to every leg of a call: with it the Linux gate
-  # would stop saving its own cache at the end of its green run (which holds what `cargo xtask ci`
-  # builds: clippy, wasm) and save only the test build instead.
-  gate-windows:
-    if: >-
-      (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
-      && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
-    with:
-      os: '["windows-latest"]'
-      # Same craft-fonts commit as `gate`.
-      craft-fonts-ref: b076417b5880bd4154bd22f00695b1d28c6bea83
-      # Prebuilt cargo tools: Windows runs `cargo test`, not `cargo xtask ci`, so no cargo-deny.
-      tools: cargo-nextest@0.9.150
-      # One KEY=VALUE per line. No debug info on Windows: a cold-cache gate built it for every
-      # dependency and spent the 90-minute cap compiling before the tests started (#9033).
-      # rust-cache hashes these into its key, so the warm leg, the gate and every full-ci pull
-      # request must keep them identical to share one entry.
-      env: |
-        RPDF_REQUIRE_WINRES=1
-        CARGO_PROFILE_DEV_DEBUG=0
-        CARGO_PROFILE_TEST_DEBUG=0
-      # A cold run (a lockfile or toolchain change, or an evicted cache) took 89 of 90 minutes
-      # (run 46809231999), so 120 leaves room for it and for the cache save. Windows checks what
-      # differs by platform: the build (with resources) and the tests. Clippy runs on Linux in
-      # `cargo xtask ci`; lints don't differ by platform.
-      timeout-minutes: 120
-      # Windows tests what only Windows can show: the crates with Windows-specific code or tests
-      # (`cfg(windows)` paths, the Windows spooler, winres, the native UI), through nextest as Linux
-      # does. The crates left out have no `cfg(windows)` code and run the same tests on Linux in
-      # `cargo xtask ci`; so do rpdf-web (wasm) and the OCR worker. A new crate is tested here
-      # until it is added to the list, so the list can only be too short, not make a test vanish.
-      command: |
-        cargo nextest run --workspace --lib --bins --tests --no-fail-fast --locked --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot --exclude rpdf-audit --exclude rpdf-compare --exclude rpdf-content --exclude rpdf-cos --exclude rpdf-crypt --exclude rpdf-edit --exclude rpdf-export --exclude rpdf-filters --exclude rpdf-fonts --exclude rpdf-forms --exclude rpdf-geom --exclude rpdf-measure --exclude rpdf-model --exclude rpdf-oracle --exclude rpdf-organize --exclude rpdf-prc-render --exclude rpdf-preflight --exclude rpdf-redact --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
-        cargo test --workspace --doc --locked --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot --exclude rpdf-audit --exclude rpdf-compare --exclude rpdf-content --exclude rpdf-cos --exclude rpdf-crypt --exclude rpdf-edit --exclude rpdf-export --exclude rpdf-filters --exclude rpdf-fonts --exclude rpdf-forms --exclude rpdf-geom --exclude rpdf-measure --exclude rpdf-model --exclude rpdf-oracle --exclude rpdf-organize --exclude rpdf-prc-render --exclude rpdf-preflight --exclude rpdf-redact --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
-      # On main and manual runs a `cache warm (windows-latest)` leg builds the tests (the build
-      # `command` does, without running them) and saves the dependency cache as soon as that
-      # succeeds. Without it the cache is saved only at the end of a green gate, and a main whose
-      # Windows tests fail never saves it, so every full-ci pull request compiled cold (#9054).
-      # The same build as `command`, flag for flag, so the warm leg saves what the gate restores.
-      warm-command: cargo nextest run --workspace --lib --bins --tests --no-run --locked --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot --exclude rpdf-audit --exclude rpdf-compare --exclude rpdf-content --exclude rpdf-cos --exclude rpdf-crypt --exclude rpdf-edit --exclude rpdf-export --exclude rpdf-filters --exclude rpdf-fonts --exclude rpdf-forms --exclude rpdf-geom --exclude rpdf-measure --exclude rpdf-model --exclude rpdf-oracle --exclude rpdf-organize --exclude rpdf-prc-render --exclude rpdf-preflight --exclude rpdf-redact --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
+      # egui/winit/rfd link against these; qpdf and poppler-utils are the independent oracles;
+      # xvfb gives the UI tests a display.
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
+            libgtk-3-dev qpdf poppler-utils xvfb libxkbcommon-x11-0
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --component rustfmt
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+          cargo --version
+
+      # `xtask ci` runs `cargo deny` and requires it under CI; a prebuilt binary would be one more
+      # supply chain for a tool that changes rarely, so it is built from the locked crates.io source.
+      - name: cargo-deny
+        run: |
+          if ! command -v cargo-deny >/dev/null; then
+            cargo install --locked cargo-deny --version 0.20.2
+          fi
+          cargo-deny --version
+
+      - name: Checks
+        env:
+          # A missing oracle fails the job instead of printing a skip notice that reads as a pass.
+          RPDF_ORACLES_REQUIRED: '1'
+        run: cargo xtask ci
+
+  # Windows tests what only Windows can show: the crates with Windows-specific code or tests
+  # (`cfg(windows)` paths, the Windows spooler, winres, the CPU front end), through `cargo test`
+  # as Linux runs `cargo xtask ci`. The crates left out have no `cfg(windows)` code and run the
+  # same tests on Linux; so do rpdf-web (wasm) and the OCR worker. A new crate is tested here
+  # until it is added to the list, so the list can only be too short, not make a test vanish.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Cache the build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-${{ hashFiles('Cargo.lock') }}
+          restore-keys: windows-
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+
+      - name: Build with the Windows resources
+        env:
+          RPDF_REQUIRE_WINRES: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+        # The same selection as the tests below: building a crate they skip only spends the runner.
+        run: >
+          cargo build --workspace --lib --bins --tests --locked
+          --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot
+          --exclude rpdf-audit --exclude rpdf-compare --exclude rpdf-content --exclude rpdf-cos
+          --exclude rpdf-crypt --exclude rpdf-edit --exclude rpdf-export --exclude rpdf-filters
+          --exclude rpdf-fonts --exclude rpdf-forms --exclude rpdf-geom --exclude rpdf-measure
+          --exclude rpdf-model --exclude rpdf-oracle --exclude rpdf-organize
+          --exclude rpdf-prc-render --exclude rpdf-preflight --exclude rpdf-redact
+          --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
+
+      - name: Tests
+        env:
+          RPDF_REQUIRE_WINRES: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+        run: >
+          cargo test --workspace --lib --bins --tests --locked --no-fail-fast
+          --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot
+          --exclude rpdf-audit --exclude rpdf-compare --exclude rpdf-content --exclude rpdf-cos
+          --exclude rpdf-crypt --exclude rpdf-edit --exclude rpdf-export --exclude rpdf-filters
+          --exclude rpdf-fonts --exclude rpdf-forms --exclude rpdf-geom --exclude rpdf-measure
+          --exclude rpdf-model --exclude rpdf-oracle --exclude rpdf-organize
+          --exclude rpdf-prc-render --exclude rpdf-preflight --exclude rpdf-redact
+          --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
+
+      - name: Doctests
+        env:
+          RPDF_REQUIRE_WINRES: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+        run: >
+          cargo test --workspace --doc --locked
+          --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot
+          --exclude rpdf-audit --exclude rpdf-compare --exclude rpdf-content --exclude rpdf-cos
+          --exclude rpdf-crypt --exclude rpdf-edit --exclude rpdf-export --exclude rpdf-filters
+          --exclude rpdf-fonts --exclude rpdf-forms --exclude rpdf-geom --exclude rpdf-measure
+          --exclude rpdf-model --exclude rpdf-oracle --exclude rpdf-organize
+          --exclude rpdf-prc-render --exclude rpdf-preflight --exclude rpdf-redact
+          --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
+
+  # The installer contracts: the WiX sources build and carry the installation policy, and the font
+  # notices the MSI and the portable zip ship are complete. No application build.
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Same WiX as packaging/windows/package.ps1 (see docs/releasing.md).
+      - name: Install WiX 5.0.2
+        shell: pwsh
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP 'rpdf-wix'
+          dotnet tool install --tool-path $tools wix --version 5.0.2
+          if ($LASTEXITCODE -ne 0) { throw 'WiX installation failed.' }
+          $tools >> $env:GITHUB_PATH
+          $policy = Get-Content -Raw -LiteralPath packaging/windows/install-policy.json | ConvertFrom-Json
+          foreach ($extension in @($policy.extensions)) {
+            & (Join-Path $tools 'wix.exe') extension add -g "WixToolset.$extension.wixext/5.0.2"
+            if ($LASTEXITCODE -ne 0) { throw "WiX extension $extension installation failed." }
+          }
+
+      - name: Build and check the installer fixtures
+        shell: pwsh
+        run: ./packaging/windows/test-install-policy.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'rpdf-install-policy-tests')
+
+      - name: Font notices
+        shell: pwsh
+        run: ./packaging/windows/test-font-notices.ps1

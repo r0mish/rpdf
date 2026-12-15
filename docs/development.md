@@ -197,8 +197,11 @@ to 16 and directory entries to 32,768. Cyclic includes are skipped.
 - `CRAFT_FONTS_DIR=<craft-fonts checkout> cargo build` makes `crates/fonts/build.rs` embed the
   craft-fonts faces as `rpdf_fonts::CRAFT_FONTS`. Without it rpdf builds, tests and runs, but
   has no Japanese face: Japanese UI text shows replacement boxes and writing Japanese into a PDF
-  returns an error. Release builds set it (`.github/workflows/release.yml`), and `ATTRIBUTION.toml`
-  lists it as a `[[build_input]]`. Code that uses `CRAFT_FONTS` works when it is empty.
+  returns an error. `packaging/windows/package.ps1` embeds them when `CRAFT_FONTS_DIR` is set and
+  stages their notices for the MSI and the portable zip; with `-SkipBuild` you must say which build
+  you have (`-BuiltWithoutCraftFonts`). `.github/workflows/release.yml` builds without them, so a
+  released build has no Japanese face. `ATTRIBUTION.toml` lists it as a `[[build_input]]`. Code that
+  uses `CRAFT_FONTS` works when it is empty.
 - The desktop app reads one font already installed on the machine at run time, as the last interface
   fallback (`OnDemandFonts` with `SystemCandidates`, the craft font catalog). The page viewer can draw a CID font of an Adobe CJK
   collection that a PDF does not embed with an installed face, on screen only

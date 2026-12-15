@@ -1,12 +1,15 @@
-# Releasing rpdf
+# Releasing rPdf
 
-Every push to the `release` branch runs `.github/workflows/release.yml`. It builds installers for
-macOS, Windows, Linux, FreeBSD and the web, signs the ones it has certificates for, and creates or
-updates a **draft** GitHub Release named `rpdf v<version>`. Nobody sees a draft until a
-maintainer publishes it.
+rPdf ships from Windows, through `.github/workflows/release.yml`: a tag pushed as `v*` builds the
+MSI and the portable zip with `packaging/windows/package.ps1`, checks the installer contract, and
+publishes them on a GitHub release named `rPdf <version>`. CI (`.github/workflows/ci.yml`) is
+independent: `cargo xtask ci` on Linux, the Windows build and tests that only Windows can run, and
+the installer fixtures.
 
-The pipeline was ported from PhotoCraft's. User-facing names say **rpdf**; files, binaries and
-ids stay lowercase (`rpdf-<version>-<platform>-<arch>.<ext>`, `ai.storyteller.rpdf`).
+The packaging scripts for macOS, Linux, FreeBSD and the web still live under `packaging/` and still
+describe how those packages are made, but no workflow builds them: `crates/ui-cpui` and `apps/rpdf`
+have only ever been built and checked on Windows. User-facing names say **rPdf**; files, binaries
+and ids stay lowercase (`rpdf.exe`, `rpdf-<version>-windows-x64.msi`, `%APPDATA%\rpdf`).
 
 ## Cutting a release
 
@@ -15,46 +18,35 @@ ids stay lowercase (`rpdf-<version>-<platform>-<arch>.<ext>`, `ai.storyteller.rp
 
    ```sh
    cargo xtask version                 # prints the current version
-   cargo xtask version set 0.3.0       # or 0.3.0-rc.1; updates Cargo.toml and Cargo.lock
+   cargo xtask version set 0.2.0       # or 0.2.0-rc.1; updates Cargo.toml and Cargo.lock
    ```
 
-   Commit the change through the normal review flow (see the `Release: rpdf v0.2.1` PR).
-2. **Merge `main` into `release`** (or fast-forward it) and push. The workflow starts by itself.
-3. **Wait for the draft.** When every job has finished (the macOS compile is the long wait, then signing and notarization), the
-   Releases page has a draft `rpdf v0.3.0` targeting the pushed commit, with every artifact
-   and `SHA256SUMS.txt`. The notes are generated from the merged PRs.
-4. **Check it.** Download an installer or two and read the job summaries. A `::warning::` there
-   means a signing secret was missing and that artifact is unsigned.
-5. **Publish** the draft in the GitHub UI. Publishing creates the `v0.3.0` tag. Versions with a
-   pre-release suffix (`-rc.1`) are marked as pre-releases.
+   The MSI takes the numeric part (`0.2.0-rc.1` installs as `0.2.0`), and the tag must match the
+   manifest: the workflow stops before building when it doesn't.
+2. **Refresh what the build compiles in**, if it should move with the release:
+   `contributors/contributors.json` (nothing regenerates it, docs/contributors.md) and
+   `crates/ui-cpui/src/text/fr.rs` (`cargo xtask french`).
+3. **Push the tag**: `git tag v0.2.0 && git push origin v0.2.0`. The workflow starts by itself and
+   publishes the release when it has built both files.
+4. **Check the run.** A green run publishes the release, with the SHA-256 of each file in
+   `SHA256SUMS.txt`. A `::warning::` in the log means no signing material was configured (see
+   Secrets) and the file is unsigned.
+5. **Try the MSI on a clean machine** when the installer changed: install, open a PDF by
+   double-click, uninstall (packaging/windows/INSTALLATION.md, and the checks below).
 
-Pushing to `release` again before you publish rebuilds the same draft and replaces its assets.
-Once the draft is published, the workflow refuses to touch that version again, so bump it first.
-
-**Test runs:** *Actions ▸ Release ▸ Run workflow* runs the whole pipeline by hand. The optional
-`version` input (such as `0.3.0-rc.1`) overrides `Cargo.toml` for that run only; each job applies it
-with `cargo xtask version set` before building, so the binaries report it too. The signing jobs
-(macOS, Windows) and the draft-release job use the `release` environment, so pick the `release`
-branch in the dialog for a full run. On any other branch the same dispatch is a **dry run**: the
-Linux, Flatpak, FreeBSD and web jobs build and check everything, the signing jobs are refused by the
-environment's branch rule, and the draft-release job (which needs them) is skipped, so nothing is
-published (`gh workflow run release.yml --ref <branch>`).
+**Test runs:** *Actions ▸ Release ▸ Run workflow* builds and checks the same two files on a Windows
+runner and keeps them as a workflow artifact instead of publishing them. It is how the workflow is
+tried out, and it needs no tag.
 
 ## What gets built
 
 | Platform | Artifacts | Built on |
 |---|---|---|
-| macOS 11+ (universal: Apple silicon + Intel) | `rpdf-<v>-macos-universal.dmg`, `rpdf-cli-<v>-macos-universal.zip` | `macos-15` (each architecture on its own runner, then packaged) |
-| Windows 10+ x64 | `rpdf-<v>-windows-x64.msi`, `rpdf-<v>-windows-x64-portable.zip` | `windows-latest` |
-| Windows 10+ x86 (32-bit) | `rpdf-<v>-windows-x86.msi`, `rpdf-<v>-windows-x86-portable.zip` | `windows-latest` |
-| Windows 11 on ARM64 | `rpdf-<v>-windows-arm64.msi`, `rpdf-<v>-windows-arm64-portable.zip` | `windows-latest` (cross-compiled) |
-| Linux x86_64 | `rpdf-<v>-linux-x86_64.{AppImage,AppImage.zsync,deb,rpm,tar.gz}`, `rpdf-cli-<v>-linux-x86_64.tar.gz` | `ubuntu-22.04` |
-| Linux aarch64 | `rpdf-<v>-linux-aarch64.{AppImage,AppImage.zsync,deb,rpm,tar.gz}`, `rpdf-cli-<v>-linux-aarch64.tar.gz` | `ubuntu-22.04-arm` |
-| Linux riscv64 | `rpdf-<v>-linux-riscv64.{deb,rpm,tar.gz}` (glibc 2.39+) | `ubuntu-24.04` (cross-compiled; CLI smoke-tested under QEMU) |
-| Flatpak x86_64 | `rpdf-<v>-linux-x86_64.flatpak` | `ubuntu-24.04` (repackages the Linux tarball) |
-| Flatpak aarch64 | `rpdf-<v>-linux-aarch64.flatpak` | `ubuntu-24.04-arm` (repackages the Linux tarball) |
-| FreeBSD 15.1+ x86_64 | `rpdf-<v>-freebsd-x86_64.tar.gz` | FreeBSD VM on `ubuntu-latest` |
-| Web | `rpdf-web-<v>.zip` (a static site; see [`packaging/web/README.md`](../packaging/web/README.md)) | `ubuntu-latest` |
+| Windows 10+ x64 | `rpdf-<v>-windows-x64.msi`, `rpdf-<v>-windows-x64-portable.zip`, `SHA256SUMS.txt` | `windows-latest` |
+
+Both binaries link the C runtime statically (`-C target-feature=+crt-static`), so neither file needs
+the Visual C++ redistributable, which is also what makes the MSI deployable on a server running
+Remote Desktop Services.
 
 The ARM64 Windows build is cross-compiled on the x64 runner, so signing and WiX work as for the
 other Windows builds; `.github/workflows/windows-arm64.yml` installs and runs it on ARM64 hardware.
@@ -93,8 +85,8 @@ PDF declared as a document type with rank Alternate, so rpdf is offered under Op
 without taking over from Preview). Files opened from Finder arrive as Apple events, which
 `apps/rpdf-egui/src/apple_events.rs` receives.
 
-The release workflow sets `macos-split-build: true`, so each architecture is compiled on its own
-`macos-15` runner and the packaging job runs `packaging/macos/package.sh --arch universal --skip-build`.
+No workflow builds this package today: it runs by hand, with each architecture compiled on its own
+machine and then `packaging/macos/package.sh --arch universal --skip-build`.
 
 - **Signing** uses the hardened runtime and a secure timestamp, executable first, then the bundle.
   `packaging/macos/import-cert.sh` puts the certificate in a temporary keychain, deleted at the end
@@ -225,10 +217,9 @@ Locally (on Linux, with nfpm): `packaging/linux/package.sh` or `--formats "deb t
 
 ### FreeBSD
 
-GitHub has no FreeBSD runners, so the `freebsd` job runs `packaging/freebsd/package.sh` in a FreeBSD
-15.1 VM (shared 15.1-STABLE target) with the packages from `.github/workflows/freebsd.yml`. The tarball is a `/usr/local`-style tree
-with the same desktop entry, metainfo and icons as Linux. FreeBSD has no code signing for loose
-binaries; check the tarball against `SHA256SUMS.txt`.
+`packaging/freebsd/package.sh` builds the tarball in a FreeBSD 15.1 VM (GitHub has no FreeBSD
+runners). The tarball is a `/usr/local`-style tree with the same desktop entry, metainfo and icons as
+Linux. FreeBSD has no code signing for loose binaries, so publish the tarball's SHA-256 with it.
 
 ### Web
 
@@ -238,34 +229,34 @@ covered in [`packaging/web/README.md`](../packaging/web/README.md).
 
 ## Secrets
 
-The signing secrets live in the repository's **`release` environment** (*Settings ▸ Environments ▸
-release*), restricted to the `release` branch; every job in `release.yml` declares
-`environment: release`. Each secret is optional: if one is missing, that platform's artifacts are
-unsigned and the run shows a warning.
+`packaging/windows/sign.ps1` signs whatever is configured and leaves the files unsigned with a
+warning otherwise, so a release without certificates still produces an installer. Put the signing
+material in the repository's secrets (*Settings ▸ Secrets and variables ▸ Actions*):
 
 | Secret | Used for |
 |---|---|
-| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` | base64 Developer ID Application `.p12` and its password |
-| `KEYCHAIN_PASSWORD` | the temporary CI keychain (random if unset) |
-| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | `notarytool` (an app-specific password) |
 | `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD` | base64 `.pfx` code-signing certificate and its password |
 | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | service principal for Azure Trusted Signing (instead of a `.pfx`) |
 | `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`, `AZURE_CERT_PROFILE` | Trusted Signing endpoint, account and certificate profile |
 
-`GITHUB_TOKEN` creates the release; only the final job gets `contents: write`.
+Nothing is signed today: unsigned downloads show the SmartScreen warning, and some servers refuse
+unsigned installers by policy. The `.pfx` also has to exist locally for `sign.ps1` to be tried out
+outside CI. `GITHUB_TOKEN` creates the release; only the `windows` job gets `contents: write`.
 
 ## Checks
 
-`.github/workflows/packaging-lint.yml` runs on changes to `packaging/` and the workflows: actionlint, shellcheck,
-a PowerShell parse, xmllint (WiX, plist, MIME), `desktop-file-validate`, `appstreamcli validate`, and
-the MSI icon-id check. The FreeBSD and Windows ARM64 workflows also exercise their packaging before a
-release does.
+Nothing else guards the release: `.github/workflows/ci.yml` runs `cargo xtask ci` on Linux, the
+Windows build and tests, and the installer fixtures (`test-install-policy.ps1`,
+`test-font-notices.ps1`). `package.ps1` then checks the PE headers of both binaries, runs
+`test-msi.ps1` and `check-install-policy.ps1` against the MSI it just built, and drops the `.wixpdb`
+WiX writes beside it. None of these installs anything: the last step is still a manual one, on a
+clean machine.
 
 ## Scanner detections
 
 Antivirus and reputation scanners sometimes flag a released file. Check the facts before you change
-code or answer publicly. The first report was [issue #747](https://github.com/storytold/pdfcraft/issues/747),
-a match of the `CobaltStrikeBeacon` family rule.
+code or answer publicly. The first report was upstream's issue #747, a match of the
+`CobaltStrikeBeacon` family rule.
 
 1. **Confirm the file is the release.** Compare its SHA-256 with `SHA256SUMS.txt` on the GitHub
    Release. Only a file whose hash matches the release says anything about that release.
@@ -299,5 +290,5 @@ a match of the `CobaltStrikeBeacon` family rule.
    current one does not. Don't alter rpdf's binaries to change a scanner's result. That changes
    nothing about the software.
 7. **Report.** To the scanner, send the file's SHA-256, the release URL, the rule name and revision,
-   and the matched identifiers and offsets. Report rpdf problems at
-   <https://github.com/storytold/pdfcraft/issues> with the same facts.
+   and the matched identifiers and offsets. Report rPdf problems at
+   <https://github.com/r0mish/rpdf/issues> with the same facts.
