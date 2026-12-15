@@ -28,9 +28,10 @@ défaut.
 
 - **CI et release autonomes.** `ci.yml` et `release.yml` ne font plus appel aux workflows
   réutilisables de `storytold/craft-common-actions` ni à aucun autre dépôt : tout passe par
-  `actions/*`, rustup, apt et les scripts du dépôt.
-  - `ci.yml` : `cargo xtask ci` sur Linux, la construction et les tests Windows (les mêmes crates
-    qu'avant), et une tâche « installateur » (contrats WiX et notices de polices).
+  `actions/*`, rustup et les scripts du dépôt.
+  - `ci.yml` : Windows seulement — la construction avec ses ressources Windows, les tests et les
+    doctests (les mêmes crates qu'avant), les contrôles du dépôt (fmt, assets, layers, parity) et
+    une tâche « installateur » (contrats WiX et notices de polices).
   - `release.yml` : un tag `v*` refuse de construire si le tag ne correspond pas à
     `[workspace.package] version`, teste `rpdf-ui-cpui`, lance
     `packaging/windows/package.ps1 -Arch x64`, publie MSI + zip + `SHA256SUMS.txt`. Lancé à la main,
@@ -57,7 +58,8 @@ défaut.
     `3798e8f17` : c'est antérieur à ces changements, pas une régression.
   - `cargo xtask french --check` n'a pas tourné : il exige `CRAFT_I18N_DIR` (catalogue craft-i18n).
   - `cargo xtask ci` complet, `cargo clippy --workspace` et `cargo test -p rpdf-ui-cpui` n'ont pas
-    tourné ici ; c'est ce que la CI GitHub exécute maintenant.
+    tourné ici. `cargo test -p rpdf-ui-cpui` fait partie du workflow Release ; le reste n'est lancé
+    par personne : la CI GitHub est Windows seulement et ne lance pas `cargo xtask ci`.
 
 ## 4. Outillage installé sur cette machine (sans admin)
 
@@ -123,9 +125,9 @@ fichiers d'icônes et `ATTRIBUTION.toml`, donc à faire d'un bloc).
 ### 6.4 Vérifications jamais lancées sur cette machine
 
 `cargo xtask ci` complet, `cargo clippy --workspace --all-targets -- -D warnings`,
-`cargo test -p rpdf-ui-cpui`, `cargo xtask wasm`, `cargo xtask i18n-report`,
-`cargo xtask license-check` (cassé, §3). La CI GitHub les exécute : lire le run du commit courant
-avant de conclure.
+`cargo xtask wasm`, `cargo xtask i18n-report`, `cargo xtask license-check` (cassé, §3). La CI GitHub
+ne les lance pas non plus : elle construit, teste et vérifie le dépôt sous Windows, mais clippy, wasm
+et `cargo xtask ci` restent à lancer à la main.
 
 ### 6.5 Test d'installation réelle
 

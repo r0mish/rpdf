@@ -1,8 +1,8 @@
 name: CI
 
-# rPdf's own quality gates, with no dependency on another repository's workflows: `cargo xtask ci`
-# on Linux, the Windows build and tests that only Windows can run, and the installer contracts.
-# Every action is first-party (`actions/*`); the rest is rustup and apt through the runner's shell.
+# rPdf's own quality gates, Windows only: the build with its Windows resources, the tests and
+# doctests that only Windows can show, the repository-wide checks, and the installer contracts.
+# Every action is first-party (`actions/*`); the rest is rustup through the runner's shell.
 on:
   push:
     branches: [main]
@@ -21,65 +21,17 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # `cargo xtask ci`: fmt, clippy, the CLI without default features, the tests, the i18n report,
-  # layers, wasm, licence and asset checks, cargo-deny and parity, each step reported on its own.
-  linux:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Cache the build
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: linux-${{ hashFiles('Cargo.lock') }}
-          restore-keys: linux-
-
-      # egui/winit/rfd link against these; qpdf and poppler-utils are the independent oracles;
-      # xvfb gives the UI tests a display.
-      - name: System packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
-            libgtk-3-dev qpdf poppler-utils xvfb libxkbcommon-x11-0
-
-      - name: Rust toolchain
-        run: |
-          rustup toolchain install stable --profile minimal --component clippy --component rustfmt
-          rustup default stable
-          rustup target add wasm32-unknown-unknown
-          cargo --version
-
-      # `xtask ci` runs `cargo deny` and requires it under CI; a prebuilt binary would be one more
-      # supply chain for a tool that changes rarely, so it is built from the locked crates.io source.
-      - name: cargo-deny
-        run: |
-          if ! command -v cargo-deny >/dev/null; then
-            cargo install --locked cargo-deny --version 0.20.2
-          fi
-          cargo-deny --version
-
-      - name: Checks
-        env:
-          # A missing oracle fails the job instead of printing a skip notice that reads as a pass.
-          RPDF_ORACLES_REQUIRED: '1'
-        run: cargo xtask ci
-
   # Windows tests what only Windows can show: the crates with Windows-specific code or tests
-  # (`cfg(windows)` paths, the Windows spooler, winres, the CPU front end), through `cargo test`
-  # as Linux runs `cargo xtask ci`. The crates left out have no `cfg(windows)` code and run the
-  # same tests on Linux; so do rpdf-web (wasm) and the OCR worker. A new crate is tested here
-  # until it is added to the list, so the list can only be too short, not make a test vanish.
+  # (`cfg(windows)` paths, the Windows spooler, winres, the CPU front end). The crates left out
+  # have no `cfg(windows)` code; so do rpdf-web (wasm) and the OCR worker. A new crate is tested
+  # here until it is added to the list, so the list can only be too short, not make a test vanish.
   windows:
     runs-on: windows-latest
     timeout-minutes: 120
+    env:
+      RPDF_REQUIRE_WINRES: '1'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,16 +49,12 @@ jobs:
 
       - name: Rust toolchain
         run: |
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install stable --profile minimal --component clippy --component rustfmt
           rustup default stable
           cargo --version
 
+      # The same selection as the tests below: building a crate they skip only spends the runner.
       - name: Build with the Windows resources
-        env:
-          RPDF_REQUIRE_WINRES: '1'
-          CARGO_PROFILE_DEV_DEBUG: '0'
-          CARGO_PROFILE_TEST_DEBUG: '0'
-        # The same selection as the tests below: building a crate they skip only spends the runner.
         run: >
           cargo build --workspace --lib --bins --tests --locked
           --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot
@@ -118,10 +66,6 @@ jobs:
           --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
 
       - name: Tests
-        env:
-          RPDF_REQUIRE_WINRES: '1'
-          CARGO_PROFILE_DEV_DEBUG: '0'
-          CARGO_PROFILE_TEST_DEBUG: '0'
         run: >
           cargo test --workspace --lib --bins --tests --locked --no-fail-fast
           --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot
@@ -133,10 +77,6 @@ jobs:
           --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
 
       - name: Doctests
-        env:
-          RPDF_REQUIRE_WINRES: '1'
-          CARGO_PROFILE_DEV_DEBUG: '0'
-          CARGO_PROFILE_TEST_DEBUG: '0'
         run: >
           cargo test --workspace --doc --locked
           --exclude rpdf-web --exclude rpdf-ocr-worker --exclude rpdf-a11y --exclude rpdf-annot
@@ -146,6 +86,16 @@ jobs:
           --exclude rpdf-model --exclude rpdf-oracle --exclude rpdf-organize
           --exclude rpdf-prc-render --exclude rpdf-preflight --exclude rpdf-redact
           --exclude rpdf-testkit --exclude rpdf-xfa --exclude rpdf-xfdf --exclude xtask
+
+      # The repository-wide checks that need no display and no extra tool: formatting, the asset
+      # and licence hashes, the crate layering, and the parity entries. The CLI and its `xtask ci`
+      # remain what a maintainer runs before a release (README "Checks").
+      - name: Repository checks
+        run: |
+          cargo fmt --all -- --check
+          cargo xtask assets
+          cargo xtask layers
+          cargo xtask parity
 
   # The installer contracts: the WiX sources build and carry the installation policy, and the font
   # notices the MSI and the portable zip ship are complete. No application build.

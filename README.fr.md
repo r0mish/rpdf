@@ -106,8 +106,9 @@ vérifie le contrat de l'installeur et publie une version contenant
 `rpdf-<version>-windows-x64-portable.zip`. Lancé à la main, le workflow construit les deux mêmes
 fichiers et les garde comme artefact de workflow, sans rien publier.
 
-La CI (`.github/workflows/ci.yml`) n'a besoin de rien venant d'un autre dépôt : `cargo xtask ci` sous
-Linux, la construction et les tests Windows, et les contrats de l'installeur.
+La CI (`.github/workflows/ci.yml`) n'a besoin de rien venant d'un autre dépôt, et tourne sous Windows
+seulement : la construction avec ses ressources Windows, les tests et les doctests, les contrôles du
+dépôt (fmt, assets, layers, parity) et les contrats de l'installeur.
 
 ## Contrôles
 

@@ -3,8 +3,8 @@
 rPdf ships from Windows, through `.github/workflows/release.yml`: a tag pushed as `v*` builds the
 MSI and the portable zip with `packaging/windows/package.ps1`, checks the installer contract, and
 publishes them on a GitHub release named `rPdf <version>`. CI (`.github/workflows/ci.yml`) is
-independent: `cargo xtask ci` on Linux, the Windows build and tests that only Windows can run, and
-the installer fixtures.
+independent and Windows only: the build with its Windows resources, the tests and doctests, the
+repository checks (fmt, assets, layers, parity), and the installer fixtures.
 
 The packaging scripts for macOS, Linux, FreeBSD and the web still live under `packaging/` and still
 describe how those packages are made, but no workflow builds them: `crates/ui-cpui` and `apps/rpdf`

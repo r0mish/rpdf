@@ -98,8 +98,9 @@ installer contract and publishes a release holding `rpdf-<version>-windows-x64.m
 default) and `rpdf-<version>-windows-x64-portable.zip`. Running the workflow by hand builds the same
 two files and keeps them as a workflow artifact, without publishing anything.
 
-CI (`.github/workflows/ci.yml`) needs nothing from another repository: `cargo xtask ci` on Linux,
-the Windows build and tests, and the installer contracts.
+CI (`.github/workflows/ci.yml`) needs nothing from another repository, and runs on Windows only: the
+build with its Windows resources, the tests and doctests, the repository checks (fmt, assets, layers,
+parity), and the installer contracts.
 
 ## Checks
 
