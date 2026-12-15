@@ -141,6 +141,11 @@ Deux défauts connus, antérieurs, que la CI évite plutôt que de les afficher 
   `startup_log.rs`, `winit_startup_token.rs`) demandent `CARGO_BIN_EXE_rpdf`, un binaire qui a quitté
   ce paquet pour `apps/rpdf` lors du renommage. À corriger en les pointant sur le vrai binaire (ou en
   les déplaçant dans `apps/rpdf/tests/`). La CI exclut `rpdf-egui`, hors construction par défaut.
+- Trois tests de `crates/ui-egui` échouent sur un exécutant Windows, les 1707 autres passent :
+  `stamps::first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category` (le catalogue
+  de traduction n'est pas fourni à la CI), `ui::tabs_shrink_to_fit_then_arrows_step_through_them_and_open_stays_in_sight`
+  et `viewer::the_space_audit_never_shows_another_documents_figures`. La CI exclut `rpdf-ui-egui`
+  jusqu'à ce qu'ils soient corrigés ou que `CRAFT_I18N_DIR` soit fourni par un job dédié.
 - `cargo clippy --workspace -- -D warnings` échoue sur `rpdf-ui-cpui` : `the loop variable 'level' is
   used to index 'draft.levels'` (lint `needless_range_loop`). À corriger dans le code, pas par un
   `allow` (AGENTS.md règle 13).
