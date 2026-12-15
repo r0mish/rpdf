@@ -129,6 +129,16 @@ fichiers d'icônes et `ATTRIBUTION.toml`, donc à faire d'un bloc).
 ne les lance pas non plus : elle construit, teste et vérifie le dépôt sous Windows, mais clippy, wasm
 et `cargo xtask ci` restent à lancer à la main.
 
+Deux défauts connus, antérieurs, que la CI évite plutôt que de les afficher :
+
+- `cargo test --workspace` échoue sur `apps/rpdf-egui` : ses trois tests (`tests/help.rs`,
+  `startup_log.rs`, `winit_startup_token.rs`) demandent `CARGO_BIN_EXE_rpdf`, un binaire qui a quitté
+  ce paquet pour `apps/rpdf` lors du renommage. À corriger en les pointant sur le vrai binaire (ou en
+  les déplaçant dans `apps/rpdf/tests/`). La CI exclut `rpdf-egui`, hors construction par défaut.
+- `cargo clippy --workspace -- -D warnings` échoue sur `rpdf-ui-cpui` : `the loop variable 'level' is
+  used to index 'draft.levels'` (lint `needless_range_loop`). À corriger dans le code, pas par un
+  `allow` (AGENTS.md règle 13).
+
 ### 6.5 Test d'installation réelle
 
 Tous les contrôles de l'installeur lisent la base MSI sans installer. Il reste à faire, une fois,
