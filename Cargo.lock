@@ -7323,7 +7323,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "log",
  "rfd",
@@ -7333,7 +7333,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-a11y"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "rpdf-content",
  "rpdf-cos",
@@ -7344,7 +7344,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-annot"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "hayro-syntax",
  "proptest",
@@ -7357,7 +7357,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-audit"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "rpdf-content",
  "rpdf-cos",
@@ -7368,7 +7368,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-automation"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "craft",
@@ -7397,7 +7397,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-cli"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "craft",
@@ -7415,11 +7415,11 @@ dependencies = [
 
 [[package]]
 name = "rpdf-compare"
-version = "0.23.1"
+version = "0.1.0"
 
 [[package]]
 name = "rpdf-content"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-pdf",
  "hayro-syntax",
@@ -7427,7 +7427,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-cos"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-pdf",
  "hayro-syntax",
@@ -7441,7 +7441,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-create"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-image-codecs",
  "craft-jpeg",
@@ -7461,7 +7461,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-crypt"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-pdf",
  "proptest",
@@ -7469,7 +7469,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-edit"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "hayro-syntax",
  "icu_segmenter",
@@ -7488,7 +7488,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-egui"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft",
  "craft-nightly",
@@ -7516,7 +7516,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-engine"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "chrono",
  "craft-cms",
@@ -7563,7 +7563,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-export"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-docx",
  "craft-html",
@@ -7580,7 +7580,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-filters"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-pdf",
  "proptest",
@@ -7589,7 +7589,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-fonts"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-fonts-build",
  "craft-pdf",
@@ -7601,7 +7601,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-forms"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "hayro-syntax",
  "proptest",
@@ -7614,11 +7614,11 @@ dependencies = [
 
 [[package]]
 name = "rpdf-geom"
-version = "0.23.1"
+version = "0.1.0"
 
 [[package]]
 name = "rpdf-js"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "boa_engine",
  "chrono",
@@ -7626,7 +7626,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-measure"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "rpdf-annot",
  "rpdf-content",
@@ -7639,14 +7639,14 @@ dependencies = [
 
 [[package]]
 name = "rpdf-model"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "rpdf-cos",
 ]
 
 [[package]]
 name = "rpdf-ocr"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-image-codecs",
  "ocrs",
@@ -7661,7 +7661,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-ocr-worker"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "js-sys",
  "rpdf-ocr",
@@ -7671,7 +7671,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-optimize"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-image-codecs",
  "craft-jpeg",
@@ -7689,11 +7689,11 @@ dependencies = [
 
 [[package]]
 name = "rpdf-oracle"
-version = "0.23.1"
+version = "0.1.0"
 
 [[package]]
 name = "rpdf-organize"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "hayro-syntax",
  "rpdf-content",
@@ -7705,7 +7705,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-platform"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "async-channel",
  "futures-lite",
@@ -7716,7 +7716,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-prc-render"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-prc",
  "flate2",
@@ -7725,7 +7725,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-preflight"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-cms",
  "craft-xml",
@@ -7737,7 +7737,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-print"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft-cms",
  "craft-print",
@@ -7753,7 +7753,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-redact"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "aho-corasick",
  "craft-xml",
@@ -7777,7 +7777,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-render"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "bytemuck",
  "craft-pdf",
@@ -7802,7 +7802,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-sign"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "aes",
  "aws-lc-rs",
@@ -7842,11 +7842,11 @@ dependencies = [
 
 [[package]]
 name = "rpdf-testkit"
-version = "0.23.1"
+version = "0.1.0"
 
 [[package]]
 name = "rpdf-ui-cpui"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "cpui",
  "log",
@@ -7860,7 +7860,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-ui-egui"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "arboard",
  "base64 0.23.1",
@@ -7920,7 +7920,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-web"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "craft",
  "craft-web-api",
@@ -7936,7 +7936,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-xfa"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "craft-image-codecs",
@@ -7951,7 +7951,7 @@ dependencies = [
 
 [[package]]
 name = "rpdf-xfdf"
-version = "0.23.1"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "craft-csv",

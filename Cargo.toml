@@ -12,11 +12,11 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.23.1"
+version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-repository = "https://github.com/storytold/pdfcraft"
+repository = "https://github.com/r0mish/rpdf"
 
 [workspace.dependencies]
 # The framework facade: every framework crate is reached through it (contract head); its features pick the crates.
@@ -72,43 +72,43 @@ craft-jsonrpc = { git = "https://github.com/storytold/craft-libs", version = "0.
 # Nightly profile isolation, launch protocol, and security fence.
 craft-nightly = { git = "https://github.com/storytold/craft-libs", version = "0.1.0", rev = "8945bdb09b36245a1d442438ce8876377ef430d0" }
 # internal
-rpdf-geom = { path = "crates/geom", version = "0.23.1" }
-rpdf-filters = { path = "crates/filters", version = "0.23.1" }
-rpdf-cos = { path = "crates/cos", version = "0.23.1" }
-rpdf-crypt = { path = "crates/crypt", version = "0.23.1" }
-rpdf-organize = { path = "crates/organize", version = "0.23.1" }
-rpdf-measure = { path = "crates/measure", version = "0.23.1" }
-rpdf-annot = { path = "crates/annot", version = "0.23.1" }
-rpdf-audit = { path = "crates/audit", version = "0.23.1" }
-rpdf-fonts = { path = "crates/fonts", version = "0.23.1" }
-rpdf-model = { path = "crates/model", version = "0.23.1" }
-rpdf-content = { path = "crates/content", version = "0.23.1" }
-rpdf-redact = { path = "crates/redact", version = "0.23.1" }
-rpdf-print = { path = "crates/print", version = "0.23.1" }
-rpdf-xfdf = { path = "crates/xfdf", version = "0.23.1" }
-rpdf-sign = { path = "crates/sign", version = "0.23.1" }
-rpdf-optimize = { path = "crates/optimize", version = "0.23.1" }
-rpdf-a11y = { path = "crates/a11y", version = "0.23.1" }
-rpdf-oracle = { path = "crates/oracle", version = "0.23.1" }
-rpdf-testkit = { path = "crates/testkit", version = "0.23.1" }
-rpdf-ocr = { path = "crates/ocr", version = "0.23.1" }
-rpdf-js = { path = "crates/js", version = "0.23.1" }
-rpdf-compare = { path = "crates/compare", version = "0.23.1" }
-rpdf-preflight = { path = "crates/preflight", version = "0.23.1" }
-rpdf-export = { path = "crates/export", version = "0.23.1" }
-rpdf-edit = { path = "crates/edit", version = "0.23.1" }
-rpdf-create = { path = "crates/create", version = "0.23.1" }
-rpdf-forms = { path = "crates/forms", version = "0.23.1" }
-rpdf-xfa = { path = "crates/xfa", version = "0.23.1" }
-rpdf-render = { path = "crates/render", version = "0.23.1" }
-rpdf-engine = { path = "crates/engine", version = "0.23.1" }
-rpdf-platform = { path = "crates/platform", version = "0.23.1" }
-rpdf-ui-egui = { path = "crates/ui-egui", version = "0.23.1" }
-rpdf-ui-cpui = { path = "crates/ui-cpui", version = "0.23.1" }
-rpdf-automation = { path = "crates/automation", version = "0.23.1", default-features = false }
+rpdf-geom = { path = "crates/geom", version = "0.1.0" }
+rpdf-filters = { path = "crates/filters", version = "0.1.0" }
+rpdf-cos = { path = "crates/cos", version = "0.1.0" }
+rpdf-crypt = { path = "crates/crypt", version = "0.1.0" }
+rpdf-organize = { path = "crates/organize", version = "0.1.0" }
+rpdf-measure = { path = "crates/measure", version = "0.1.0" }
+rpdf-annot = { path = "crates/annot", version = "0.1.0" }
+rpdf-audit = { path = "crates/audit", version = "0.1.0" }
+rpdf-fonts = { path = "crates/fonts", version = "0.1.0" }
+rpdf-model = { path = "crates/model", version = "0.1.0" }
+rpdf-content = { path = "crates/content", version = "0.1.0" }
+rpdf-redact = { path = "crates/redact", version = "0.1.0" }
+rpdf-print = { path = "crates/print", version = "0.1.0" }
+rpdf-xfdf = { path = "crates/xfdf", version = "0.1.0" }
+rpdf-sign = { path = "crates/sign", version = "0.1.0" }
+rpdf-optimize = { path = "crates/optimize", version = "0.1.0" }
+rpdf-a11y = { path = "crates/a11y", version = "0.1.0" }
+rpdf-oracle = { path = "crates/oracle", version = "0.1.0" }
+rpdf-testkit = { path = "crates/testkit", version = "0.1.0" }
+rpdf-ocr = { path = "crates/ocr", version = "0.1.0" }
+rpdf-js = { path = "crates/js", version = "0.1.0" }
+rpdf-compare = { path = "crates/compare", version = "0.1.0" }
+rpdf-preflight = { path = "crates/preflight", version = "0.1.0" }
+rpdf-export = { path = "crates/export", version = "0.1.0" }
+rpdf-edit = { path = "crates/edit", version = "0.1.0" }
+rpdf-create = { path = "crates/create", version = "0.1.0" }
+rpdf-forms = { path = "crates/forms", version = "0.1.0" }
+rpdf-xfa = { path = "crates/xfa", version = "0.1.0" }
+rpdf-render = { path = "crates/render", version = "0.1.0" }
+rpdf-engine = { path = "crates/engine", version = "0.1.0" }
+rpdf-platform = { path = "crates/platform", version = "0.1.0" }
+rpdf-ui-egui = { path = "crates/ui-egui", version = "0.1.0" }
+rpdf-ui-cpui = { path = "crates/ui-cpui", version = "0.1.0" }
+rpdf-automation = { path = "crates/automation", version = "0.1.0", default-features = false }
 rpdf-prc = { package = "craft-prc", git = "https://github.com/storytold/craft-libs", version = "0.1.0", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
 craft-prc = { git = "https://github.com/storytold/craft-libs", version = "0.1.0", rev = "9888a585552d872ec94734daf064f96a0a25c41e" }
-rpdf-prc-render = { path = "crates/prc-render", version = "0.23.1" }
+rpdf-prc-render = { path = "crates/prc-render", version = "0.1.0" }
 
 # pdf
 hayro = "0.7.1"

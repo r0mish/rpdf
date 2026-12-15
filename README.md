@@ -1,3 +1,5 @@
+English | [Français](README.fr.md)
+
 # rPdf
 
 A PDF reader and editor drawn entirely on the CPU: no GPU, no web view. The window, the menus,
@@ -88,12 +90,16 @@ audit and the word count all run on a worker and report back through the shell's
 
 ## Releases
 
-A tag pushed as `v*` (for example `git tag v0.23.1 && git push origin v0.23.1`) runs
-[`.github/workflows/rpdf-release.yml`](.github/workflows/rpdf-release.yml) on a Windows runner: it
-tests the interface, builds `rpdf.exe` in release mode, and publishes a release holding
-`rpdf-<tag>-windows-x64.zip` (the program, the README, both licences and the attribution). Running
-the workflow by hand builds the same archive and keeps it as a workflow artifact, without
-publishing anything.
+A tag pushed as `v*` (for example `git tag v0.1.0 && git push origin v0.1.0`) runs
+[`.github/workflows/release.yml`](.github/workflows/release.yml) on a Windows runner. It refuses a
+tag that disagrees with `[workspace.package] version`, tests the CPU front end, then runs
+`packaging/windows/package.ps1`, which builds both binaries with the static CRT, checks the
+installer contract and publishes a release holding `rpdf-<version>-windows-x64.msi` (per machine by
+default) and `rpdf-<version>-windows-x64-portable.zip`. Running the workflow by hand builds the same
+two files and keeps them as a workflow artifact, without publishing anything.
+
+CI (`.github/workflows/ci.yml`) needs nothing from another repository: `cargo xtask ci` on Linux,
+the Windows build and tests, and the installer contracts.
 
 ## Checks
 
