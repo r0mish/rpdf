@@ -43,6 +43,12 @@ défaut.
 - `Cargo.toml` : `repository = https://github.com/r0mish/rpdf`.
 - `docs/releasing.md` réécrit pour le pipeline Windows ; `docs/contributors.md` et
   `docs/development.md` corrigés là où ils décrivaient l'ancien pipeline.
+- **Six outils retirés de la fenêtre**, à la demande du propriétaire : mesure d'objets,
+  préparation à l'accessibilité, prépresse, actions guidées, JavaScript, index de recherche
+  (`crates/ui-cpui/src/chrome.rs`, `HIDDEN_GROUPS`). Leurs commandes restent dans le registre du
+  moteur, donc la CLI et l'automatisation les atteignent toujours ; seule cette interface cesse de
+  les proposer. La catégorie « Customize & Automate », qui ne contenait qu'eux et `ai`, n'a plus
+  d'onglet.
 
 ## 3. Ce qui est vérifié sur cette machine
 
@@ -176,7 +182,35 @@ par-dessus une version précédente, puis désinstallation.
   `krilla`) : c'est voulu (AGENTS.md règle 10), mais c'est la seule dépendance qui reste à
   l'organisation d'origine.
 
-## 7. À ne pas casser
+## 7. Ce que la fenêtre ne fait pas encore, et où le brancher
+
+Le moteur et l'automatisation savent déjà faire bien plus que `crates/ui-cpui`. Ce qui manque est
+donc surtout du câblage d'interface ; les commandes, elles, existent et sont testées.
+
+- **Signature numérique** : `crates/sign` fait le PKCS#12 (`pkcs12.rs`), le CMS/PKCS#7 (`cms.rs`),
+  l'horodatage et la validation, et `sign.digital`, `sign.certify`, `sign.certify_invisible`,
+  `sign.validate` sont dans le registre. `crates/ui-egui` les exécute (son `sign_ui`, ses tests
+  `crates/ui-egui/tests/it/signing.rs`). `crates/ui-cpui` ne traite que `sign.validate`
+  (`protect.rs`) : il manque la boîte de dialogue (choix du `.p12`, empreinte du certificat,
+  apparence de la signature, raison et lieu) et le dessin de l'apparence dans la page.
+- **Remplissage** : les formulaires sont faits (`form.*`, `crates/ui-cpui/src/forms.rs` : ajout,
+  valeur, aplatissement, ordre de tabulation, import/export). Le « Fill & Sign » d'Acrobat
+  (`sign.fill.text`, `.check`, `.cross`, `.dot`, `.line`, `.date`, `.signature`, `.initials` et les
+  variantes `change`/`remove`) n'a pas d'outil de canevas ici : il faut un placement au clic, une
+  capture de signature (tracé ou image enregistrée) et la commande correspondante.
+- **OCR** : `crates/ocr` reconnaît le texte (ocrs, tesseract), produit la couche de texte et
+  `ocr.recognize`, `ocr.recognize_batch`, `ocr.enhance`, `ocr.enhance_camera`, `ocr.correct` sont
+  dans le registre et dans `crates/ui-egui/src/workflows/ocr_ui.rs`. Rien de tout cela n'est branché
+  dans `crates/ui-cpui` : il manque les dialogues (choix de la langue, pages, progression sur le
+  fil de travail) et la correction du texte reconnu.
+- **Numérisation** : il n'existe **aucune** prise en charge d'un scanner (ni WIA, ni TWAIN) dans le
+  dépôt ; `crates/engine/src/scan_clean.rs` et `camera_clean.rs` nettoient des images déjà obtenues.
+  C'est la seule des quatre demandes qui exige du code neuf côté moteur, avec une dépendance à
+  choisir et à faire valider (AGENTS.md règle 26 : la licence doit être dans
+  `standards/licences.md` avant d'ajouter la dépendance). Les chemins praticables : un exécutable
+  externe (scanimage sous Linux) invoqué par le processus, ou une petite crate Windows WIA.
+
+## 8. À ne pas casser
 
 - Les mentions de l'amont exigées par les licences : `LICENSE-MIT`, `LICENSE-APACHE`,
   `ATTRIBUTION.toml`/`.md`, `NOTICE`, `AGENTS.md`, les URL `storytold/*`, et la phrase du README qui
