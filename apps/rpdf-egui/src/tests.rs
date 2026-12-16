@@ -130,40 +130,6 @@ fn the_window_and_windows_taskbar_icons_load_from_the_bundled_png() {
 }
 
 #[test]
-fn a_software_renderer_is_shown_to_the_user() {
-    use eframe::wgpu::DeviceType;
-    // The notices the window shows after one frame of `app`.
-    fn shown(app: rpdf_ui_egui::RpdfApp) -> Vec<String> {
-        let mut h = egui_kittest::Harness::builder().build_eframe(move |cc| {
-            install_runtime(&cc.egui_ctx);
-            app
-        });
-        h.run_steps(2);
-        let cards = craft::ui::runtime::toast::cards(&h.ctx, &craft::ui::runtime::env::WindowKey::main());
-        // A posted notice's text is the card's title; a message and bullet lines follow it.
-        cards
-            .iter()
-            .map(|card| {
-                let toast = &card.toast;
-                let parts = toast.title.iter().chain(std::iter::once(&toast.message)).chain(&toast.lines);
-                parts.map(|part| part.as_str()).filter(|text| !text.is_empty()).collect::<Vec<_>>().join("\n")
-            })
-            .collect()
-    }
-    // Issue #519: WARP or llvmpipe is announced in the app, not just in rpdf.log.
-    let mut app = crate::startup::test_app();
-    super::notify_software_renderer(&mut app, DeviceType::Cpu);
-    let notices = shown(app);
-    assert!(notices.iter().any(|n| n.contains("without a graphics processor")), "{notices:?}");
-    for gpu in [DeviceType::IntegratedGpu, DeviceType::DiscreteGpu, DeviceType::VirtualGpu, DeviceType::Other] {
-        let mut app = crate::startup::test_app();
-        super::notify_software_renderer(&mut app, gpu);
-        let notices = shown(app);
-        assert!(notices.is_empty(), "{gpu:?}: {notices:?}");
-    }
-}
-
-#[test]
 fn gpu_setup_avoids_vulkan_and_stretched_resizes_on_windows_and_prefers_low_power() {
     let mut native = eframe::NativeOptions::default();
     super::configure_gpu(&mut native);

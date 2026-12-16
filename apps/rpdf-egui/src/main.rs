@@ -786,7 +786,6 @@ fn app_creator<'a>(
                 &format!("{:?}", adapter.device_type),
                 software,
             ));
-            notify_software_renderer(&mut app, adapter.device_type);
         } else {
             app.renderer = Some("OpenGL (glow)".to_owned());
             log::info!("renderer: OpenGL (glow)");
@@ -820,16 +819,6 @@ fn app_creator<'a>(
         app.startup_time = Some(startup_time);
         Ok(Box::new(app))
     })
-}
-
-/// Tell the user when wgpu draws on the processor (WARP on Windows, llvmpipe on Linux) rather than
-/// a GPU, which makes everything slower. egui-wgpu only logs it, so the reporter of #519 had to find
-/// it in rpdf.log. The OpenGL fallback isn't covered: glow only reports its renderer through
-/// `unsafe` calls.
-fn notify_software_renderer(app: &mut RpdfApp, device_type: eframe::wgpu::DeviceType) {
-    if device_type == eframe::wgpu::DeviceType::Cpu {
-        app.notify_tr("rpdf is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.");
-    }
 }
 
 /// How wgpu finds a GPU. Each choice yields to its wgpu environment variable.
